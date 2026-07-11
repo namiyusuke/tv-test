@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TV Viewer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; overflow: hidden; background: #111; }
+    #app { width: 100vw; height: 100vh; display: block; }
+    #info {
+      position: fixed; top: 12px; left: 12px; color: #ccc;
+      font: 13px/1.5 system-ui, sans-serif; pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="app"></canvas>
+  <div id="info">tv.glb — ドラッグで回転 / ホイールでズーム</div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
