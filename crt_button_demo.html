@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ブラウン管ボタン — CRT BUTTON | #nauts_hover</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root { --ink: #23282c; --sub: #7d888c;
+          --panel-bg: #1d2226; --panel-green: #8fd48f; }
+  body {
+    background: #eef0f0;
+    color: var(--ink);
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 40px 16px;
+  }
+  header { text-align: center; margin-bottom: 24px; }
+  .eyebrow { font-size: 11px; letter-spacing: 0.32em; color: var(--sub); text-transform: uppercase; margin-bottom: 10px; }
+  h1 { font-size: 32px; font-weight: 800; letter-spacing: 0.06em; }
+  .premise { margin-top: 10px; font-size: 13.5px; color: var(--sub); }
+  .premise b { color: var(--ink); }
+
+  .stage { position: relative; display: flex; flex-direction: column; align-items: center; }
+
+  /* ── モニタ筐体(レトロなベージュのプラスチック) ── */
+  .monitor {
+    position: relative;
+    width: 520px; max-width: 94vw;
+    border-radius: 26px;
+    background: linear-gradient(165deg, #ddd8cd, #c4beb1 60%, #b3ad9f);
+    box-shadow:
+      inset 0 2px 3px rgba(255,255,255,0.7),
+      inset 0 -3px 6px rgba(90,84,70,0.35),
+      0 18px 40px rgba(30,36,40,0.3);
+    padding: 26px 26px 18px;
+  }
+  .crt-frame {
+    border-radius: 20px;
+    background: #101315;
+    padding: 12px;
+    box-shadow:
+      inset 0 3px 10px rgba(0,0,0,0.85),
+      inset 0 -1px 2px rgba(255,255,255,0.06);
+  }
+  canvas#screen {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border-radius: 14px;
+    cursor: pointer;
+    touch-action: none;
+  }
+  /* コントロールパネル(下部) */
+  .monitor .deck {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 14px; padding: 0 8px;
+  }
+  .brand {
+    font-size: 13px; font-weight: 800; letter-spacing: 0.24em;
+    color: #7a7466;
+    text-shadow: 0 1px 0 rgba(255,255,255,0.5);
+  }
+  .deck .right { display: flex; align-items: center; gap: 14px; }
+  .knob {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #d8d3c7, #a49d8e);
+    box-shadow: inset 0 -2px 3px rgba(80,74,60,0.5), 0 1px 1px rgba(255,255,255,0.6);
+    position: relative;
+  }
+  .knob::after {
+    content:""; position:absolute; left:50%; top:2px; width:2px; height:6px;
+    background:#6c665a; transform:translateX(-50%); border-radius:1px;
+  }
+  .led {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: #8a2f2f;
+    box-shadow: 0 0 4px rgba(200,60,60,0.6), inset 0 1px 1px rgba(255,255,255,0.4);
+    transition: background 0.2s, box-shadow 0.2s;
+  }
+  .led.on {
+    background: #4ade80;
+    box-shadow: 0 0 8px rgba(74,222,128,0.9), inset 0 1px 1px rgba(255,255,255,0.5);
+  }
+
+  .power-count {
+    position: absolute; top: -14px; right: 0;
+    font-size: 11.5px; color: var(--sub);
+    background: #fff; border: 1px solid #dde3e4; border-radius: 999px;
+    padding: 5px 12px; pointer-events: none;
+  }
+  .power-count b { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  .controls { margin-top: 20px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  #soundToggle {
+    font: inherit; font-size: 13px; font-weight: 600;
+    padding: 8px 18px; border-radius: 999px;
+    border: 1.5px solid #9fb0b4; background: transparent; color: #4a585c;
+    cursor: pointer;
+  }
+  #soundToggle.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .howto { font-size: 12.5px; line-height: 2; color: #5d6c70; text-align: center; }
+  .howto b { color: var(--ink); }
+
+  /* ── 計測パネル ── */
+  .panel {
+    width: 520px; max-width: 94vw;
+    margin-top: 16px;
+    background: var(--panel-bg);
+    border-radius: 12px;
+    font-family: ui-monospace, "SF Mono", SFMono-Regular, Consolas, "Courier New", monospace;
+    font-size: 12px;
+    color: #c9d4d9;
+    padding: 14px 18px;
+    line-height: 1.9;
+  }
+  .panel .k { color: #8fc7e8; display: inline-block; width: 150px; }
+  .panel .v { color: #e6c07b; }
+  .panel .v.hot { color: var(--panel-green); font-weight: 700; }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">#nauts_hover — hover ohgiri entry</p>
+  <h1>ブラウン管ボタン</h1>
+  <p class="premise">hover は電源です。<b>乗せると点き、離すと“プツン”と消えます。</b>クリックで消磁。</p>
+</header>
+
+<div class="stage">
+  <div class="monitor" id="monitor">
+    <p class="power-count">電源投入 <b id="powerN">0</b> 回</p>
+    <div class="crt-frame">
+      <canvas id="screen" width="840" height="630"></canvas>
+    </div>
+    <div class="deck">
+      <span class="brand">NAUTS-TRON&nbsp;14</span>
+      <span class="right">
+        <span class="knob" title="BRIGHT"></span>
+        <span class="knob" title="VOL"></span>
+        <span class="led" id="led"></span>
+      </span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="soundToggle">&#128264; 音を出す（ブーン / ザー / プツン）</button>
+    <p class="howto">
+      <b>hover</b> = 電源ON（砂嵐 → 同期 → CH 1）／ <b>離す</b> = 電源OFF（残光が残ります）<br>
+      画面を<b>クリック</b>すると消磁（デガウス）でボンッと色が歪みます
+    </p>
+  </div>
+</div>
+
+<div class="panel">
+  <div><span class="k">power</span>: <span class="v" id="pvPower">STANDBY</span></div>
+  <div><span class="k">signal</span>: <span class="v" id="pvSignal">—</span></div>
+  <div><span class="k">flyback</span>: <span class="v" id="pvFly">0 Hz</span></div>
+  <div><span class="k">uptime</span>: <span class="v" id="pvUp">00:00</span></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* =====================================================================
+   ブラウン管ボタン
+   ---------------------------------------------------------------------
+   仕組みの概要:
+   1. 画面はフルスクリーン板ポリ + フラグメントシェーダーの CRT パイプライン
+      (バレル歪曲 → 開口エンベロープ → コンテンツ合成 → 走査線 →
+       RGB アパーチャグリル → ビネット → ガラス反射)
+   2. hover = 電源。点灯は「輝点 → 水平線 → 垂直展開」、
+      消灯は「垂直圧縮 → 線 → 残光ドット」を uniform のエンベロープで再現
+   3. 通電後のタイムライン: 砂嵐 → 垂直同期のずれたカラーバー →
+      チャンネルが合って「詳しくはこちら」(色収差+ゴースト付き)
+   4. クリックで消磁(デガウス): 画面が波打ち色が虹色に滲んで復帰
+   ===================================================================== */
+
+// ── Three.js セットアップ ─────────────────────────────────────────
+const canvas = document.getElementById('screen');
+const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+const scene = new THREE.Scene();
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 10);
+camera.position.z = 1;
+
+// ── ラベルテクスチャ(CH 1 の放送内容) ─────────────────────────────
+function makeLabelTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 384;
+  const x = c.getContext('2d');
+  // 背景: 深い青緑のグラデーション(いかにもテロップの下地)
+  const g = x.createLinearGradient(0, 0, 0, 384);
+  g.addColorStop(0, '#0b2733');
+  g.addColorStop(1, '#071219');
+  x.fillStyle = g;
+  x.fillRect(0, 0, 512, 384);
+  // メインテロップ
+  x.fillStyle = '#f2f7f8';
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = '800 64px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+  x.fillText('詳しくはこちら', 256, 178);
+  // 下線(テロップ帯)
+  x.fillStyle = 'rgba(242,247,248,0.85)';
+  x.fillRect(96, 226, 320, 5);
+  x.font = '600 22px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
+  x.fillStyle = 'rgba(242,247,248,0.6)';
+  x.fillText('V I E W   M O R E', 256, 266);
+  // 画面隅の表示
+  x.textAlign = 'left';
+  x.font = '700 26px ui-monospace, Consolas, monospace';
+  x.fillStyle = '#7fe08f';
+  x.fillText('CH 1', 30, 42);
+  x.textAlign = 'right';
+  x.font = '700 20px ui-monospace, Consolas, monospace';
+  x.fillStyle = 'rgba(127,224,143,0.7)';
+  x.fillText('AV', 482, 352);
+  const tex = new THREE.CanvasTexture(c);
+  return tex;
+}
+
+// ── シェーダー ────────────────────────────────────────────────────
+const vert = `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = vec4(position.xy, 0.0, 1.0);
+  }
+`;
+
+const frag = `
+  precision highp float;
+  varying vec2 vUv;
+
+  uniform vec2  uRes;
+  uniform float uTime;
+  uniform float uOpenX;    // 水平開口 0..1
+  uniform float uOpenY;    // 垂直開口 0..1
+  uniform float uGlow;     // 点灯/消灯時の白飛びフラッシュ
+  uniform float uSnow;     // 砂嵐の量
+  uniform float uBars;     // カラーバーの量
+  uniform float uLabel;    // CH1 映像の量
+  uniform float uRoll;     // 垂直同期ずれ(縦回転オフセット)
+  uniform float uJit;      // 水平ジッタ量
+  uniform float uDot;      // 残光ドットの明るさ
+  uniform float uDotShape; // 0: 線状 → 1: 点状
+  uniform float uDegauss;  // 消磁の強さ
+  uniform vec2  uMouse;    // 画面上のカーソル位置(磁気滲み用)
+  uniform float uMouseOn;
+  uniform sampler2D uLabelTex;
+
+  float hash(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+  }
+
+  // SMPTE 風カラーバー(下段はグレースケール階段)
+  vec3 barsPattern(vec2 uv) {
+    float i = floor(clamp(uv.x, 0.0, 0.999) * 7.0);
+    vec3 c =
+      (i < 0.5) ? vec3(0.75) :
+      (i < 1.5) ? vec3(0.75, 0.75, 0.0) :
+      (i < 2.5) ? vec3(0.0, 0.75, 0.75) :
+      (i < 3.5) ? vec3(0.0, 0.75, 0.0) :
+      (i < 4.5) ? vec3(0.75, 0.0, 0.75) :
+      (i < 5.5) ? vec3(0.75, 0.0, 0.0) : vec3(0.0, 0.0, 0.75);
+    if (uv.y < 0.25) {
+      float g = floor(clamp(uv.x, 0.0, 0.999) * 5.0) / 4.0;
+      c = vec3(g * 0.8);
+    }
+    return c;
+  }
+
+  void main() {
+    // ── 1. バレル歪曲(ブラウン管ガラスの湾曲) ──
+    vec2 c = vUv - 0.5;
+    float r2 = dot(c, c);
+    c *= 1.0 + 0.22 * r2;
+    vec2 suv = c + 0.5;
+
+    // 画面マスク(角の丸い管面。外は筐体なので透明)
+    vec2 q = abs(suv - 0.5) - vec2(0.485);
+    float sd = length(max(q + 0.06, 0.0)) - 0.06;
+    float mask = smoothstep(0.0, -0.006, sd);
+    if (mask < 0.001) { gl_FragColor = vec4(0.0); return; }
+
+    // ── 2. 開口エンベロープ(点灯/消灯の走査範囲) ──
+    vec2 oc = (suv - 0.5) / vec2(max(uOpenX, 1e-3), max(uOpenY, 1e-3)) + 0.5;
+    float inOpen = smoothstep(0.0, 0.006, oc.x) * smoothstep(1.0, 0.994, oc.x)
+                 * smoothstep(0.0, 0.006, oc.y) * smoothstep(1.0, 0.994, oc.y);
+
+    // ── 3. コンテンツ座標(消磁の波打ち → 同期ずれ → 行ジッタ) ──
+    vec2 cuv = oc;
+    cuv += vec2(sin(cuv.y * 24.0 + uTime * 26.0),
+                sin(cuv.x * 21.0 - uTime * 23.0)) * 0.018 * uDegauss;
+    cuv.y = fract(cuv.y + uRoll);
+    float row = floor(cuv.y * 240.0);
+    cuv.x += (hash(vec2(row, floor(uTime * 90.0))) - 0.5) * 0.014 * uJit;
+
+    // カーソル = 磁石: 近くの色が引っ張られて滲む
+    vec2 md = suv - uMouse;
+    float mstr = exp(-dot(md, md) * 60.0) * uMouseOn;
+
+    // ── 4. コンテンツ合成 ──
+    vec3 col = vec3(0.0);
+
+    // 砂嵐
+    if (uSnow > 0.001) {
+      float n = hash(cuv * vec2(340.0, 255.0) + floor(uTime * 60.0));
+      col += vec3(n) * uSnow;
+    }
+    // カラーバー
+    if (uBars > 0.001) col += barsPattern(cuv) * uBars;
+    // CH 1(色収差 + ゴースト)
+    if (uLabel > 0.001) {
+      vec2 ab = vec2(0.0022, 0.0) * (1.0 + uDegauss * 8.0) + md * mstr * 0.06;
+      vec3 lab;
+      lab.r = texture2D(uLabelTex, cuv + ab).r;
+      lab.g = texture2D(uLabelTex, cuv).g;
+      lab.b = texture2D(uLabelTex, cuv - ab).b;
+      lab += texture2D(uLabelTex, cuv - vec2(0.018, 0.0)).rgb * 0.14;  // ゴースト
+      col += lab * uLabel;
+    }
+
+    // ── 5. 走査線 & インターレースちらつき ──
+    float scan = 0.76 + 0.24 * sin(cuv.y * 240.0 * 3.14159);
+    scan *= 1.0 + 0.03 * sin(uTime * 60.0 + cuv.y * 240.0 * 3.14159);
+    col *= scan;
+
+    // 開口が薄いときは白熱した線に見せる
+    col = mix(vec3(1.7, 1.6, 1.45), col, smoothstep(0.0, 0.28, uOpenY));
+    col *= inOpen;
+
+    // ── 6. 残光(消灯後のドット/ライン) ──
+    vec2 dc = suv - 0.5;
+    float ax = mix(60.0, 900.0, uDotShape);    // 線状 → 点状
+    float ay = mix(5000.0, 900.0, uDotShape);
+    col += vec3(1.0, 0.97, 0.88) * uDot * exp(-(dc.x * dc.x * ax + dc.y * dc.y * ay));
+
+    // 点灯/消灯時の全面フラッシュ
+    col *= 1.0 + uGlow;
+
+    // ── 7. RGB アパーチャグリル(蛍光体の縦縞) ──
+    float gx = mod(floor(gl_FragCoord.x), 3.0);
+    vec3 grille = (gx < 0.5) ? vec3(1.12, 0.86, 0.86)
+                : (gx < 1.5) ? vec3(0.86, 1.12, 0.86)
+                             : vec3(0.86, 0.86, 1.12);
+    col *= grille;
+
+    // ── 8. 管面の素の色 + ビネット + ガラス反射 ──
+    col += vec3(0.030, 0.033, 0.036);                     // 消灯時も見えるガラスの暗い面
+    col *= 1.0 - 0.85 * pow(min(length(c) * 1.25, 1.0), 3.0);
+    float refl = smoothstep(0.55, 0.0, distance(vUv, vec2(0.26, 0.78))) * 0.05;
+    refl += smoothstep(0.06, 0.0, abs((vUv.y - 1.35 * vUv.x) - 0.12)) * 0.02;
+    col += refl;
+
+    gl_FragColor = vec4(col, mask);
+  }
+`;
+
+const uniforms = {
+  uRes:      { value: new THREE.Vector2(840, 630) },
+  uTime:     { value: 0 },
+  uOpenX:    { value: 0 },
+  uOpenY:    { value: 0 },
+  uGlow:     { value: 0 },
+  uSnow:     { value: 0 },
+  uBars:     { value: 0 },
+  uLabel:    { value: 0 },
+  uRoll:     { value: 0 },
+  uJit:      { value: 0 },
+  uDot:      { value: 0 },
+  uDotShape: { value: 1 },
+  uDegauss:  { value: 0 },
+  uMouse:    { value: new THREE.Vector2(0.5, 0.5) },
+  uMouseOn:  { value: 0 },
+  uLabelTex: { value: makeLabelTexture() },
+};
+
+scene.add(new THREE.Mesh(
+  new THREE.PlaneGeometry(2, 2),
+  new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader: frag, uniforms, transparent: true })
+));
+
+// ── 状態 ─────────────────────────────────────────────────────────
+const state = {
+  on: false,
+  tSwitch: 0,        // 最後に電源が切り替わった時刻
+  powerCount: 0,
+  rollPos: 0,
+  degauss: 0,
+};
+
+const monitor = document.getElementById('monitor');
+const led = document.getElementById('led');
+
+// hover = 電源スイッチ
+canvas.addEventListener('pointerenter', () => setPower(true));
+canvas.addEventListener('pointerleave', () => setPower(false));
+canvas.addEventListener('pointermove', (e) => {
+  const r = canvas.getBoundingClientRect();
+  uniforms.uMouse.value.set(
+    (e.clientX - r.left) / r.width,
+    1 - (e.clientY - r.top) / r.height
+  );
+});
+// クリック = 消磁(デガウス)
+canvas.addEventListener('pointerdown', () => {
+  unlockAudio();
+  if (state.on) { state.degauss = 1; sndDegauss(); }
+});
+
+function setPower(on) {
+  if (state.on === on) return;
+  state.on = on;
+  state.tSwitch = performance.now() / 1000;
+  led.classList.toggle('on', on);
+  if (on) {
+    state.powerCount++;
+    document.getElementById('powerN').textContent = state.powerCount;
+    state.rollPos = Math.random();
+    sndPowerOn();
+  } else {
+    sndPowerOff();
+  }
+}
+
+// ── イージング ──
+const clamp01 = (x) => Math.min(Math.max(x, 0), 1);
+const easeOut = (x) => 1 - Math.pow(1 - clamp01(x), 3);
+const easeIn  = (x) => Math.pow(clamp01(x), 2);
+const smooth  = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+
+// ── サウンド(トグルで解禁) ────────────────────────────────────────
+let actx = null, soundOn = false;
+let humGain = null, whineGain = null, staticGain = null;
+
+const soundBtn = document.getElementById('soundToggle');
+soundBtn.addEventListener('click', () => {
+  unlockAudio();
+  soundOn = !soundOn;
+  if (soundOn) actx.resume();
+  soundBtn.classList.toggle('on', soundOn);
+  soundBtn.textContent = soundOn ? '\uD83D\uDD0A 音 ON' : '\uD83D\uDD08 音を出す（ブーン / ザー / プツン）';
+});
+
+function unlockAudio() {
+  if (actx) return;
+  actx = new (window.AudioContext || window.webkitAudioContext)();
+
+  // 電源ハム(100Hz)と水平偏向のキーン(15.7kHz)。通電中だけ鳴らす
+  const hum = actx.createOscillator(); hum.type = 'sine'; hum.frequency.value = 100;
+  humGain = actx.createGain(); humGain.gain.value = 0;
+  hum.connect(humGain); humGain.connect(actx.destination); hum.start();
+
+  const whine = actx.createOscillator(); whine.type = 'sine'; whine.frequency.value = 15734;
+  whineGain = actx.createGain(); whineGain.gain.value = 0;
+  whine.connect(whineGain); whineGain.connect(actx.destination); whine.start();
+
+  // 砂嵐のザー(ホワイトノイズ)
+  const len = actx.sampleRate * 1.5;
+  const buf = actx.createBuffer(1, len, actx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  const noise = actx.createBufferSource(); noise.buffer = buf; noise.loop = true;
+  staticGain = actx.createGain(); staticGain.gain.value = 0;
+  noise.connect(staticGain); staticGain.connect(actx.destination); noise.start();
+}
+function sndPowerOn() {
+  if (!actx || !soundOn) return;
+  // ボスッという通電音
+  const t = actx.currentTime;
+  const o = actx.createOscillator(); o.type = 'sine';
+  o.frequency.setValueAtTime(65, t);
+  o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
+  const g = actx.createGain();
+  g.gain.setValueAtTime(0.14, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+  o.connect(g); g.connect(actx.destination);
+  o.start(t); o.stop(t + 0.18);
+}
+function sndPowerOff() {
+  if (!actx || !soundOn) return;
+  // プツン
+  const t = actx.currentTime;
+  const o = actx.createOscillator(); o.type = 'square';
+  o.frequency.setValueAtTime(340, t);
+  o.frequency.exponentialRampToValueAtTime(50, t + 0.07);
+  const g = actx.createGain();
+  g.gain.setValueAtTime(0.07, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+  o.connect(g); g.connect(actx.destination);
+  o.start(t); o.stop(t + 0.1);
+}
+function sndDegauss() {
+  if (!actx || !soundOn) return;
+  // ボンッ + うねり
+  const t = actx.currentTime;
+  const o = actx.createOscillator(); o.type = 'sawtooth';
+  o.frequency.setValueAtTime(55, t);
+  const lfo = actx.createOscillator(); lfo.frequency.value = 9;
+  const lfoG = actx.createGain(); lfoG.gain.value = 14;
+  lfo.connect(lfoG); lfoG.connect(o.frequency);
+  const g = actx.createGain();
+  g.gain.setValueAtTime(0.16, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+  o.connect(g); g.connect(actx.destination);
+  o.start(t); lfo.start(t);
+  o.stop(t + 0.55); lfo.stop(t + 0.55);
+}
+
+// ── メインループ: エンベロープ計算 → uniform 反映 ──────────────────
+const pv = {
+  power: document.getElementById('pvPower'),
+  signal: document.getElementById('pvSignal'),
+  fly: document.getElementById('pvFly'),
+  up: document.getElementById('pvUp'),
+};
+let prevT = performance.now() / 1000;
+
+function tick() {
+  const now = performance.now() / 1000;
+  const dt = Math.min(now - prevT, 0.05);
+  prevT = now;
+  const e = now - state.tSwitch;   // 切り替えからの経過秒
+
+  let openX = 0, openY = 0, glow = 0, snow = 0, bars = 0, label = 0;
+  let jit = 0, dot = 0, dotShape = 1;
+  let signalText = '—';
+
+  if (state.on) {
+    // ── 点灯: 輝点 → 水平線 → 垂直展開 ──
+    openX = easeOut(e / 0.14);
+    openY = 0.02 + easeOut((e - 0.10) / 0.38) * 0.98;
+    glow  = Math.exp(-e * 3.2) * 1.5;
+
+    // コンテンツのタイムライン
+    snow  = (1.0 - smooth(0.9, 1.5, e)) + 0.05;          // 砂嵐 → 微弱ノイズ
+    bars  = smooth(0.9, 1.25, e) * (1.0 - smooth(2.2, 2.9, e));
+    label = smooth(2.4, 3.1, e);
+    jit   = Math.exp(-e * 1.4) + 0.06;
+
+    // 垂直同期: 最初は流れて、だんだんロックする
+    const rollSpeed = 1.7 * Math.exp(-e * 1.6) * (1.0 - label);
+    state.rollPos = (state.rollPos + rollSpeed * dt) % 1;
+    if (rollSpeed < 0.02) state.rollPos *= Math.pow(0.02, dt);  // ゆっくり 0 へ吸着
+
+    signalText = e < 1.0 ? 'NO SIGNAL' : (e < 2.6 ? 'SYNC…' : 'CH 1「詳しくはこちら」');
+  } else {
+    // ── 消灯: 垂直圧縮(白飛び) → 水平線 → 残光ドット ──
+    openY = 0.02 + (1 - easeIn(e / 0.10)) * 0.98;
+    openX = e < 0.09 ? 1 : 1 - easeIn((e - 0.09) / 0.12);
+    if (e < 0.2) glow = 1.2 * (1 - e / 0.2);
+    if (e > 0.14) {
+      dot = 1.6 * Math.exp(-(e - 0.14) * 2.0);           // 残光がじわっと消える
+      dotShape = smooth(0.14, 0.32, e);                  // 線 → 点
+    }
+    if (e > 0.20) { openX = 0; openY = 0; }
+    signalText = e < 1.5 ? '(残光)' : '—';
+  }
+
+  uniforms.uTime.value = now;
+  uniforms.uOpenX.value = clamp01(openX);
+  uniforms.uOpenY.value = clamp01(openY);
+  uniforms.uGlow.value = glow;
+  uniforms.uSnow.value = state.on ? snow : 0;
+  uniforms.uBars.value = state.on ? bars : 0;
+  uniforms.uLabel.value = state.on ? label : 0;
+  uniforms.uRoll.value = state.rollPos;
+  uniforms.uJit.value = state.on ? jit : 0;
+  uniforms.uDot.value = dot;
+  uniforms.uDotShape.value = dotShape;
+  uniforms.uMouseOn.value += ((state.on ? 1 : 0) - uniforms.uMouseOn.value) * Math.min(dt * 6, 1);
+
+  // 消磁は指数減衰
+  state.degauss *= Math.pow(0.05, dt);
+  uniforms.uDegauss.value = state.degauss;
+
+  // ── サウンドの持続系を追従 ──
+  if (actx) {
+    const on = soundOn && state.on ? 1 : 0;
+    humGain.gain.setTargetAtTime(on * 0.012, actx.currentTime, 0.1);
+    whineGain.gain.setTargetAtTime(on * 0.006, actx.currentTime, 0.15);
+    staticGain.gain.setTargetAtTime(soundOn ? uniforms.uSnow.value * 0.05 : 0, actx.currentTime, 0.06);
+  }
+
+  // ── 計測パネル ──
+  pv.power.textContent = state.on ? 'ON' : 'STANDBY';
+  pv.power.className = 'v' + (state.on ? ' hot' : '');
+  pv.signal.textContent = signalText;
+  pv.fly.textContent = state.on ? '15,734 Hz' : '0 Hz';
+  if (state.on) {
+    const s = Math.floor(e);
+    pv.up.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+
+// ── リサイズ ──
+function resize() {
+  const r = canvas.getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  uniforms.uRes.value.set(r.width, r.height);
+}
+window.addEventListener('resize', resize);
+resize();
+tick();
+</script>
+</body>
+</html>

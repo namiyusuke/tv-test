@@ -10,13 +10,26 @@
     #app { width: 100vw; height: 100vh; display: block; }
     #info {
       position: fixed; top: 12px; left: 12px; color: #ccc;
-      font: 13px/1.5 system-ui, sans-serif; pointer-events: none;
+      font: 13px/1.6 system-ui, sans-serif; pointer-events: none;
     }
+    #info b { color: #fff; }
+    #soundToggle {
+      position: fixed; top: 12px; right: 12px;
+      font: 13px/1 system-ui, sans-serif; font-weight: 600;
+      padding: 8px 16px; border-radius: 999px;
+      border: 1.5px solid #5a6468; background: rgba(20,24,28,0.6); color: #cdd6d9;
+      cursor: pointer; backdrop-filter: blur(4px);
+    }
+    #soundToggle.on { background: #cdd6d9; color: #14181c; border-color: #cdd6d9; }
   </style>
 </head>
 <body>
   <canvas id="app"></canvas>
-  <div id="info">tv.glb — ドラッグで回転 / ホイールでズーム</div>
+  <div id="info">
+    tv.glb — ドラッグで回転 / ホイールでズーム<br>
+    画面に<b>カーソルを乗せる</b>と電源ON、<b>離す</b>とプツン。<b>クリック</b>で消磁。
+  </div>
+  <button id="soundToggle">&#128264; 音を出す（ブーン / ザー / プツン）</button>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>
