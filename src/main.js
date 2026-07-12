@@ -1,14 +1,16 @@
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
-const canvas = document.getElementById('app');
+const canvas = document.getElementById("app");
 
 // ---- レンダラー ----
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
+// renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.4; // 1.2〜1.6あたりで調整
 
 // ---- シーン / カメラ ----
 const scene = new THREE.Scene();
@@ -33,7 +35,7 @@ scene.add(fill);
 // ---- 床 ----
 const floor = new THREE.Mesh(
   new THREE.CircleGeometry(6, 64),
-  new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.9 })
+  new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.9 }),
 );
 floor.rotation.x = -Math.PI / 2;
 floor.position.y = -1.6;
@@ -41,31 +43,33 @@ scene.add(floor);
 
 // ── ラベルテクスチャ(CH 1 の放送内容) ─────────────────────────────
 function makeLabelTexture() {
-  const c = document.createElement('canvas');
-  c.width = 512; c.height = 384;
-  const x = c.getContext('2d');
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 384;
+  const x = c.getContext("2d");
   const g = x.createLinearGradient(0, 0, 0, 384);
-  g.addColorStop(0, '#0b2733');
-  g.addColorStop(1, '#071219');
+  g.addColorStop(0, "#0b2733");
+  g.addColorStop(1, "#071219");
   x.fillStyle = g;
   x.fillRect(0, 0, 512, 384);
-  x.fillStyle = '#f2f7f8';
-  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillStyle = "#f2f7f8";
+  x.textAlign = "center";
+  x.textBaseline = "middle";
   x.font = '800 64px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
-  x.fillText('詳しくはこちら', 256, 178);
-  x.fillStyle = 'rgba(242,247,248,0.85)';
+  x.fillText("詳しくはこちら", 256, 178);
+  x.fillStyle = "rgba(242,247,248,0.85)";
   x.fillRect(96, 226, 320, 5);
   x.font = '600 22px "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif';
-  x.fillStyle = 'rgba(242,247,248,0.6)';
-  x.fillText('V I E W   M O R E', 256, 266);
-  x.textAlign = 'left';
-  x.font = '700 26px ui-monospace, Consolas, monospace';
-  x.fillStyle = '#7fe08f';
-  x.fillText('CH 1', 30, 42);
-  x.textAlign = 'right';
-  x.font = '700 20px ui-monospace, Consolas, monospace';
-  x.fillStyle = 'rgba(127,224,143,0.7)';
-  x.fillText('AV', 482, 352);
+  x.fillStyle = "rgba(242,247,248,0.6)";
+  x.fillText("V I E W   M O R E", 256, 266);
+  x.textAlign = "left";
+  x.font = "700 26px ui-monospace, Consolas, monospace";
+  x.fillStyle = "#7fe08f";
+  x.fillText("CH 1", 30, 42);
+  x.textAlign = "right";
+  x.font = "700 20px ui-monospace, Consolas, monospace";
+  x.fillStyle = "rgba(127,224,143,0.7)";
+  x.fillText("AV", 482, 352);
   return new THREE.CanvasTexture(c);
 }
 
@@ -73,23 +77,23 @@ function makeLabelTexture() {
 // tv.glb の display メッシュは Blender のボックス展開のため UV が 0..1 では
 // ないので、頂点シェーダーでローカル座標から画面 UV(0..1)を作り直す。
 const uniforms = {
-  uTime:     { value: 0 },
-  uMin:      { value: new THREE.Vector2() },   // display ローカル境界(左下)
-  uSize:     { value: new THREE.Vector2(1, 1) },// display ローカル境界の大きさ
-  uRes:      { value: new THREE.Vector2(620, 465) }, // 蛍光体グリルの目の細かさ
-  uOpenX:    { value: 0 },
-  uOpenY:    { value: 0 },
-  uGlow:     { value: 0 },
-  uSnow:     { value: 0 },
-  uBars:     { value: 0 },
-  uLabel:    { value: 0 },
-  uRoll:     { value: 0 },
-  uJit:      { value: 0 },
-  uDot:      { value: 0 },
+  uTime: { value: 0 },
+  uMin: { value: new THREE.Vector2() }, // display ローカル境界(左下)
+  uSize: { value: new THREE.Vector2(1, 1) }, // display ローカル境界の大きさ
+  uRes: { value: new THREE.Vector2(620, 465) }, // 蛍光体グリルの目の細かさ
+  uOpenX: { value: 0 },
+  uOpenY: { value: 0 },
+  uGlow: { value: 0 },
+  uSnow: { value: 0 },
+  uBars: { value: 0 },
+  uLabel: { value: 0 },
+  uRoll: { value: 0 },
+  uJit: { value: 0 },
+  uDot: { value: 0 },
   uDotShape: { value: 1 },
-  uDegauss:  { value: 0 },
-  uMouse:    { value: new THREE.Vector2(0.5, 0.5) },
-  uMouseOn:  { value: 0 },
+  uDegauss: { value: 0 },
+  uMouse: { value: new THREE.Vector2(0.5, 0.5) },
+  uMouseOn: { value: 0 },
   uLabelTex: { value: makeLabelTexture() },
 };
 
@@ -250,9 +254,9 @@ let displayMesh = null;
 
 // ── モデル読み込み ─────────────────────────────────────────────────
 new GLTFLoader().load(
-  '/tv.glb',
+  "/tv.glb",
   (gltf) => {
-    const display = gltf.scene.getObjectByName('display');
+    const display = gltf.scene.getObjectByName("display");
     if (display) {
       display.material = screenMaterial;
       display.geometry.computeBoundingBox();
@@ -261,12 +265,18 @@ new GLTFLoader().load(
       uniforms.uSize.value.set(bb.max.x - bb.min.x, bb.max.y - bb.min.y);
       displayMesh = display;
     } else {
-      console.warn('display メッシュが見つかりませんでした');
+      console.warn("display メッシュが見つかりませんでした");
     }
+    // GLB の暗いベース色を底上げ(display は自前シェーダーなので除外)
+    gltf.scene.traverse((o) => {
+      if (o.isMesh && o.name !== "display" && o.material?.color) {
+        o.material.color.multiplyScalar(2);
+      }
+    });
     scene.add(gltf.scene);
   },
   undefined,
-  (err) => console.error('tv.glb の読み込みに失敗:', err)
+  (err) => console.error("tv.glb の読み込みに失敗:", err),
 );
 
 // ── hover = 電源(レイキャスト) / クリック = 消磁 ──────────────────
@@ -277,10 +287,7 @@ let pointerInside = false;
 function pickDisplay(e) {
   if (!displayMesh) return null;
   const r = canvas.getBoundingClientRect();
-  ndc.set(
-    ((e.clientX - r.left) / r.width) * 2 - 1,
-    -((e.clientY - r.top) / r.height) * 2 + 1
-  );
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   raycaster.setFromCamera(ndc, camera);
   const hit = raycaster.intersectObject(displayMesh, false)[0];
   return hit ?? null;
@@ -295,7 +302,7 @@ function localUvFromHit(hit) {
   };
 }
 
-canvas.addEventListener('pointermove', (e) => {
+canvas.addEventListener("pointermove", (e) => {
   const hit = pickDisplay(e);
   if (hit) {
     pointerInside = true;
@@ -307,13 +314,19 @@ canvas.addEventListener('pointermove', (e) => {
     setPower(false);
   }
 });
-canvas.addEventListener('pointerleave', () => {
-  if (pointerInside) { pointerInside = false; setPower(false); }
+canvas.addEventListener("pointerleave", () => {
+  if (pointerInside) {
+    pointerInside = false;
+    setPower(false);
+  }
 });
-canvas.addEventListener('pointerdown', (e) => {
+canvas.addEventListener("pointerdown", (e) => {
   unlockAudio();
   const hit = pickDisplay(e);
-  if (hit && state.on) { state.degauss = 1; sndDegauss(); }
+  if (hit && state.on) {
+    state.degauss = 1;
+    sndDegauss();
+  }
 });
 
 function setPower(on) {
@@ -332,84 +345,118 @@ function setPower(on) {
 // ── イージング ──
 const clamp01 = (x) => Math.min(Math.max(x, 0), 1);
 const easeOut = (x) => 1 - Math.pow(1 - clamp01(x), 3);
-const easeIn  = (x) => Math.pow(clamp01(x), 2);
-const smooth  = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const easeIn = (x) => Math.pow(clamp01(x), 2);
+const smooth = (a, b, x) => {
+  const t = clamp01((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
 
 // ── サウンド(トグルで解禁) ────────────────────────────────────────
-let actx = null, soundOn = false;
-let humGain = null, whineGain = null, staticGain = null;
+let actx = null,
+  soundOn = false;
+let humGain = null,
+  whineGain = null,
+  staticGain = null;
 
-const soundBtn = document.getElementById('soundToggle');
-soundBtn.addEventListener('click', () => {
+const soundBtn = document.getElementById("soundToggle");
+soundBtn.addEventListener("click", () => {
   unlockAudio();
   soundOn = !soundOn;
   if (soundOn) actx.resume();
-  soundBtn.classList.toggle('on', soundOn);
-  soundBtn.textContent = soundOn ? '🔊 音 ON' : '🔈 音を出す（ブーン / ザー / プツン）';
+  soundBtn.classList.toggle("on", soundOn);
+  soundBtn.textContent = soundOn ? "🔊 音 ON" : "🔈 音を出す（ブーン / ザー / プツン）";
 });
 
 function unlockAudio() {
   if (actx) return;
   actx = new (window.AudioContext || window.webkitAudioContext)();
 
-  const hum = actx.createOscillator(); hum.type = 'sine'; hum.frequency.value = 100;
-  humGain = actx.createGain(); humGain.gain.value = 0;
-  hum.connect(humGain); humGain.connect(actx.destination); hum.start();
+  const hum = actx.createOscillator();
+  hum.type = "sine";
+  hum.frequency.value = 100;
+  humGain = actx.createGain();
+  humGain.gain.value = 0;
+  hum.connect(humGain);
+  humGain.connect(actx.destination);
+  hum.start();
 
-  const whine = actx.createOscillator(); whine.type = 'sine'; whine.frequency.value = 15734;
-  whineGain = actx.createGain(); whineGain.gain.value = 0;
-  whine.connect(whineGain); whineGain.connect(actx.destination); whine.start();
+  const whine = actx.createOscillator();
+  whine.type = "sine";
+  whine.frequency.value = 15734;
+  whineGain = actx.createGain();
+  whineGain.gain.value = 0;
+  whine.connect(whineGain);
+  whineGain.connect(actx.destination);
+  whine.start();
 
   const len = actx.sampleRate * 1.5;
   const buf = actx.createBuffer(1, len, actx.sampleRate);
   const d = buf.getChannelData(0);
   for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-  const noise = actx.createBufferSource(); noise.buffer = buf; noise.loop = true;
-  staticGain = actx.createGain(); staticGain.gain.value = 0;
-  noise.connect(staticGain); staticGain.connect(actx.destination); noise.start();
+  const noise = actx.createBufferSource();
+  noise.buffer = buf;
+  noise.loop = true;
+  staticGain = actx.createGain();
+  staticGain.gain.value = 0;
+  noise.connect(staticGain);
+  staticGain.connect(actx.destination);
+  noise.start();
 }
 function sndPowerOn() {
   if (!actx || !soundOn) return;
   const t = actx.currentTime;
-  const o = actx.createOscillator(); o.type = 'sine';
+  const o = actx.createOscillator();
+  o.type = "sine";
   o.frequency.setValueAtTime(65, t);
   o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
   const g = actx.createGain();
   g.gain.setValueAtTime(0.14, t);
   g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
-  o.connect(g); g.connect(actx.destination);
-  o.start(t); o.stop(t + 0.18);
+  o.connect(g);
+  g.connect(actx.destination);
+  o.start(t);
+  o.stop(t + 0.18);
 }
 function sndPowerOff() {
   if (!actx || !soundOn) return;
   const t = actx.currentTime;
-  const o = actx.createOscillator(); o.type = 'square';
+  const o = actx.createOscillator();
+  o.type = "square";
   o.frequency.setValueAtTime(340, t);
   o.frequency.exponentialRampToValueAtTime(50, t + 0.07);
   const g = actx.createGain();
   g.gain.setValueAtTime(0.07, t);
   g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
-  o.connect(g); g.connect(actx.destination);
-  o.start(t); o.stop(t + 0.1);
+  o.connect(g);
+  g.connect(actx.destination);
+  o.start(t);
+  o.stop(t + 0.1);
 }
 function sndDegauss() {
   if (!actx || !soundOn) return;
   const t = actx.currentTime;
-  const o = actx.createOscillator(); o.type = 'sawtooth';
+  const o = actx.createOscillator();
+  o.type = "sawtooth";
   o.frequency.setValueAtTime(55, t);
-  const lfo = actx.createOscillator(); lfo.frequency.value = 9;
-  const lfoG = actx.createGain(); lfoG.gain.value = 14;
-  lfo.connect(lfoG); lfoG.connect(o.frequency);
+  const lfo = actx.createOscillator();
+  lfo.frequency.value = 9;
+  const lfoG = actx.createGain();
+  lfoG.gain.value = 14;
+  lfo.connect(lfoG);
+  lfoG.connect(o.frequency);
   const g = actx.createGain();
   g.gain.setValueAtTime(0.16, t);
   g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
-  o.connect(g); g.connect(actx.destination);
-  o.start(t); lfo.start(t);
-  o.stop(t + 0.55); lfo.stop(t + 0.55);
+  o.connect(g);
+  g.connect(actx.destination);
+  o.start(t);
+  lfo.start(t);
+  o.stop(t + 0.55);
+  lfo.stop(t + 0.55);
 }
 
 // ── リサイズ ──
-window.addEventListener('resize', () => {
+window.addEventListener("resize", () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
@@ -424,33 +471,43 @@ renderer.setAnimationLoop(() => {
   prevT = now;
   const e = now - state.tSwitch;
 
-  let openX = 0, openY = 0, glow = 0, snow = 0, bars = 0, label = 0;
-  let jit = 0, dot = 0, dotShape = 1;
+  let openX = 0,
+    openY = 0,
+    glow = 0,
+    snow = 0,
+    bars = 0,
+    label = 0;
+  let jit = 0,
+    dot = 0,
+    dotShape = 1;
 
   if (state.on) {
     // ── 点灯: 輝点 → 水平線 → 垂直展開 ──
     openX = easeOut(e / 0.14);
-    openY = 0.02 + easeOut((e - 0.10) / 0.38) * 0.98;
-    glow  = Math.exp(-e * 3.2) * 1.5;
+    openY = 0.02 + easeOut((e - 0.1) / 0.38) * 0.98;
+    glow = Math.exp(-e * 3.2) * 1.5;
 
-    snow  = (1.0 - smooth(0.9, 1.5, e)) + 0.05;
-    bars  = smooth(0.9, 1.25, e) * (1.0 - smooth(2.2, 2.9, e));
+    snow = 1.0 - smooth(0.9, 1.5, e) + 0.05;
+    bars = smooth(0.9, 1.25, e) * (1.0 - smooth(2.2, 2.9, e));
     label = smooth(2.4, 3.1, e);
-    jit   = Math.exp(-e * 1.4) + 0.06;
+    jit = Math.exp(-e * 1.4) + 0.06;
 
     const rollSpeed = 1.7 * Math.exp(-e * 1.6) * (1.0 - label);
     state.rollPos = (state.rollPos + rollSpeed * dt) % 1;
     if (rollSpeed < 0.02) state.rollPos *= Math.pow(0.02, dt);
   } else {
     // ── 消灯: 垂直圧縮 → 水平線 → 残光ドット ──
-    openY = 0.02 + (1 - easeIn(e / 0.10)) * 0.98;
+    openY = 0.02 + (1 - easeIn(e / 0.1)) * 0.98;
     openX = e < 0.09 ? 1 : 1 - easeIn((e - 0.09) / 0.12);
     if (e < 0.2) glow = 1.2 * (1 - e / 0.2);
     if (e > 0.14) {
       dot = 1.6 * Math.exp(-(e - 0.14) * 2.0);
       dotShape = smooth(0.14, 0.32, e);
     }
-    if (e > 0.20) { openX = 0; openY = 0; }
+    if (e > 0.2) {
+      openX = 0;
+      openY = 0;
+    }
   }
 
   uniforms.uTime.value = now;
